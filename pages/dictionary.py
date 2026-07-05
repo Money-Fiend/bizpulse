@@ -1,4 +1,6 @@
+import json
 import streamlit as st
+import streamlit.components.v1 as components
 import pandas as pd
 from utils.db import query
 
@@ -87,22 +89,60 @@ col4.metric("🔑 Identifier Fields",sum(1 for d in DICTIONARY if d[3] == "Ident
 st.markdown("---")
 
 # ── Filter Controls ────────────────────────────────────────
-col_search, col_cat = st.columns([2, 1])
+if "cat_filter" not in st.session_state:
+    st.session_state["cat_filter"] = "All"
 
-with col_search:
-    search = st.text_input("🔍 Search columns", placeholder="e.g. profit, date, region...")
+search = st.text_input("🔍 Search columns", placeholder="e.g. profit, date, region...")
 
-with col_cat:
-    cat_filter = st.selectbox("Filter by category", ["All"] + list(CAT_COLORS.keys()))
+# ── Category Legend (clickable colored tabs) ───────────────
+st.markdown("**Category Legend — click to filter:**")
 
-# ── Color Legend ───────────────────────────────────────────
-st.markdown("**Category Legend:**")
-legend_cols = st.columns(len(CAT_COLORS))
-for i, (cat, color) in enumerate(CAT_COLORS.items()):
-    legend_cols[i].markdown(
-        f'<span class="dict-badge" style="background-color:{color}22; color:{color}; border:1px solid {color};">{cat}</span>',
-        unsafe_allow_html=True
-    )
+all_legend = [("All", "#7f8c8d")] + list(CAT_COLORS.items())  # 9 items
+active_cat = st.session_state["cat_filter"]
+
+legend_cols = st.columns(len(all_legend))
+for i, (cat, _) in enumerate(all_legend):
+    if legend_cols[i].button(cat, key=f"btn_{cat}", use_container_width=True):
+        st.session_state["cat_filter"] = cat
+
+# JS finds each button by label and applies its color; MutationObserver
+# re-applies after every React re-render so styles survive Streamlit reruns.
+color_map = {cat: color for cat, color in all_legend}
+components.html(f"""
+<script>
+(function() {{
+    var colorMap = {json.dumps(color_map)};
+    var active   = {json.dumps(active_cat)};
+
+    function applyStyles() {{
+        try {{
+            window.parent.document.querySelectorAll("button").forEach(function(btn) {{
+                var p     = btn.querySelector("p");
+                var label = (p ? p.innerText : btn.innerText).trim();
+                if (!(label in colorMap)) return;
+                var c  = colorMap[label];
+                var on = (label === active);
+                btn.style.setProperty("background-color", on ? c : c + "22", "important");
+                btn.style.setProperty("color",            on ? "#fff" : c,   "important");
+                btn.style.setProperty("border",  (on ? "2px" : "1px") + " solid " + c, "important");
+                btn.style.setProperty("border-radius", "20px",    "important");
+                btn.style.setProperty("font-size",     "0.78rem", "important");
+                btn.style.setProperty("font-weight",   "600",     "important");
+                btn.style.setProperty("padding",       "4px 10px","important");
+            }});
+        }} catch(e) {{}}
+    }}
+
+    applyStyles();
+    setTimeout(applyStyles, 80);
+    setTimeout(applyStyles, 300);
+
+    var obs = new MutationObserver(applyStyles);
+    obs.observe(window.parent.document.body, {{childList: true, subtree: true}});
+    setTimeout(function() {{ obs.disconnect(); }}, 4000);
+}})();
+</script>
+""", height=0)
 
 st.markdown("---")
 
@@ -110,6 +150,7 @@ st.markdown("---")
 st.markdown('<p class="section-header">📋 Column Definitions</p>', unsafe_allow_html=True)
 
 # Apply filters
+cat_filter = st.session_state["cat_filter"]
 filtered = DICTIONARY
 if search:
     search_lower = search.lower()

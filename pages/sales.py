@@ -81,7 +81,7 @@ if selected_cat != "All Categories":
 where = "WHERE " + " AND ".join(conditions) if conditions else ""
 
 
-st.write("DEBUG WHERE:", repr(where))
+
 # ── KPI Row ────────────────────────────────────────────────
 kpi_rows, _ = query(f"""
     SELECT
@@ -239,6 +239,7 @@ with col_left2:
             yaxis=dict(autorange="reversed"),
         )
         st.plotly_chart(fig_prod, use_container_width=True)
+        st.caption("🎨 Color scale = Profit. 🟢 Green = high profit margin · 🟡 Yellow = moderate · 🔴 Red = low or negative profit. Bar length = Revenue.")
     else:
         st.info("No product data available.")
 
@@ -297,6 +298,7 @@ if mom_rows and len(mom_rows) > 1:
     df_mom = pd.DataFrame(mom_rows, columns=["Month", "Revenue"])
     df_mom["MoM Growth (%)"] = (df_mom["Revenue"].pct_change() * 100).round(1)
     df_mom = df_mom.dropna()
+    df_mom = df_mom.iloc[1:]
 
     fig_mom = px.bar(
         df_mom,

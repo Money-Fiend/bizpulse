@@ -335,10 +335,16 @@ if state_rows:
         geo=geo_settings
     )
     st.plotly_chart(fig_map, use_container_width=True)
+
+    # Contextual note below map
+    if selected_state != "All States":
+        st.caption(f"📍 Viewing **{selected_state}** only — color scale reflects that state's revenue. Select 'All States' to compare across all states.")
+    elif selected_region != "All Regions":
+        st.caption(f"🗺️ Viewing **{selected_region}** region only — non-region states are greyed out. Color scale reflects revenue within this region.")
+    else:
+        st.caption("🌎 Color scale: 🔴 Low revenue → 🟡 Mid → 🟢 High revenue. Hover any state for exact figures.")
 else:
     st.info("No state data available.")
-
-st.markdown("---")
 
 # ── Row 4: Top 10 States by Revenue + Bottom 10 by Profit ─
 col_l, col_r = st.columns(2)
